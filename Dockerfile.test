@@ -1,0 +1,35 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV NULLRUN_EXECUTOR=nsjail
+
+RUN apt-get update -qq && apt-get install -y -qq \
+    curl ca-certificates python3 python3-venv python3-pip python-is-python3 \
+    g++ golang rustc ruby php-cli default-jdk \
+    git build-essential flex bison \
+    libprotobuf-c-dev protobuf-c-compiler protobuf-compiler libprotobuf-dev \
+    libnl-3-dev libnl-route-3-dev \
+    --fix-missing 2>/dev/null || true
+
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y -qq nodejs 2>/dev/null; \
+    node --version
+
+RUN curl -fsSL https://deno.land/install.sh | sh && \
+    ln -sf /root/.deno/bin/deno /usr/local/bin/deno 2>/dev/null || true
+
+RUN git clone --depth 1 https://github.com/google/nsjail /tmp/nsjail 2>/dev/null && \
+    cd /tmp/nsjail && make -j$(nproc) 2>/dev/null && \
+    cp nsjail /usr/local/bin/ 2>/dev/null; \
+    which nsjail || echo "nsjail build failed"
+
+WORKDIR /app
+COPY . .
+
+RUN cd backend && python3 -m venv .venv 2>/dev/null; \
+    .venv/bin/pip install -q -r requirements.txt 2>/dev/null || true
+
+RUN cd frontend && npm install --silent 2>/dev/null && npm run build 2>/dev/null || true
+
+EXPOSE 8000 3000
+CMD bash -c "cd /app/backend && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 & cd /app/frontend && node_modules/.bin/next start -p 3000 & wait"
