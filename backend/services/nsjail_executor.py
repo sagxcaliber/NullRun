@@ -54,6 +54,7 @@ class NsJailExecutor:
             "--rlimit_nofile", "65536",
             "--rlimit_fsize", "256",
             "--rlimit_as", "max",
+            "--disable_clone_newuser",
             "--disable_clone_newcgroup",
             "--proc_path", "/proc",
             "--really_quiet",

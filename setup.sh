@@ -21,6 +21,17 @@ cleanup() {
 }
 trap cleanup SIGINT SIGTERM
 
+build_nsjail() {
+  log "  Building nsjail from source..."
+  sudo dnf install -y -q git gcc gcc-c++ make flex bison protobuf-compiler protobuf-devel libnl3-devel 2>/dev/null || \
+  sudo yum install -y -q git gcc gcc-c++ make flex bison protobuf-compiler protobuf-devel libnl3-devel 2>/dev/null || true
+  git clone --depth 1 https://github.com/google/nsjail /tmp/nsjail
+  cd /tmp/nsjail
+  make -j$(nproc) 2>/dev/null || make NSJAIL_USERNS_RWT=1 -j$(nproc)
+  sudo cp nsjail /usr/local/bin/
+  rm -rf /tmp/nsjail
+}
+
 echo -e "${CYAN}"
 echo "  ╔══════════════════════════════════╗"
 echo "  ║        NullRun  Setup            ║"
@@ -33,22 +44,64 @@ OS="linux"
 if [[ "$(uname)" == "Darwin" ]]; then
   OS="macos"
 fi
-ok "Detected $OS ($(uname -m))"
+
+# Distro detection
+DISTRO="unknown"
+PKG_MGR=""
+PKG_INSTALL=""
+PKG_UPDATE=""
+if [ -f /etc/os-release ]; then
+  . /etc/os-release
+  DISTRO="$ID"
+fi
+# Amazon Linux 2 uses yum, AL2023+ uses dnf
+if command -v dnf &>/dev/null; then
+  PKG_MGR="dnf"
+  PKG_UPDATE="sudo dnf check-update -q || true"
+  PKG_INSTALL="sudo dnf install -y -q"
+elif command -v yum &>/dev/null; then
+  PKG_MGR="yum"
+  PKG_UPDATE="sudo yum check-update -q || true"
+  PKG_INSTALL="sudo yum install -y -q"
+elif command -v apt-get &>/dev/null; then
+  PKG_MGR="apt"
+  PKG_UPDATE="sudo apt-get update -qq"
+  PKG_INSTALL="sudo apt-get install -y -qq"
+fi
+
+ok "Detected $OS ($DISTRO, $(uname -m), pkg: $PKG_MGR)"
 
 # ── Linux: native setup with nsjail ────────────────────────
 if [ "$OS" = "linux" ]; then
 
   # Language runtimes
   log "Installing language runtimes..."
-  sudo apt-get update -qq
-  sudo apt-get install -y -qq \
-    python3 python3-venv python3-pip python-is-python3 \
-    g++ golang-go rustc ruby php-cli default-jdk \
-    curl ca-certificates \
-    git build-essential flex bison \
-    protobuf-compiler libprotobuf-dev \
-    libprotobuf-c-dev protobuf-c-compiler \
-    libnl-3-dev libnl-route-3-dev
+
+  if [ "$PKG_MGR" = "apt" ]; then
+    $PKG_UPDATE
+    $PKG_INSTALL \
+      python3 python3-venv python3-pip python-is-python3 \
+      g++ golang-go rustc ruby php-cli default-jdk \
+      curl ca-certificates \
+      git build-essential flex bison \
+      protobuf-compiler libprotobuf-dev \
+      libprotobuf-c-dev protobuf-c-compiler \
+      libnl-3-dev libnl-route-3-dev
+  elif [ "$PKG_MGR" = "dnf" ] || [ "$PKG_MGR" = "yum" ]; then
+    $PKG_UPDATE
+    $PKG_INSTALL \
+      python3 python3-pip python3-devel \
+      gcc-c++ golang rust ruby php-cli java-11-amazon-corretto-devel \
+      curl ca-certificates \
+      git gcc make flex bison \
+      protobuf-compiler protobuf-devel \
+      libnl3-devel lsof
+    # Ensure python3 is python
+    sudo alternatives --set python3 /usr/bin/python3 2>/dev/null || true
+    sudo ln -sf /usr/bin/python3 /usr/bin/python 2>/dev/null || true
+    # Install pip if missing
+    python3 -m ensurepip --upgrade 2>/dev/null || true
+  fi
   ok "Language runtimes installed"
 
   # Node.js 20+
@@ -56,8 +109,13 @@ if [ "$OS" = "linux" ]; then
     ok "Node.js $(node --version) already installed"
   else
     log "Installing Node.js 20..."
-    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash
-    sudo apt-get install -y -qq nodejs
+    if [ "$PKG_MGR" = "apt" ]; then
+      curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash
+      $PKG_INSTALL nodejs
+    elif [ "$PKG_MGR" = "dnf" ] || [ "$PKG_MGR" = "yum" ]; then
+      curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash
+      $PKG_INSTALL nodejs
+    fi
     ok "Node.js $(node --version) installed"
   fi
 
@@ -68,7 +126,7 @@ if [ "$OS" = "linux" ]; then
     log "Installing Deno..."
     curl -fsSL https://deno.land/install.sh | sh
     export PATH="$HOME/.deno/bin:$PATH"
-    ln -sf "$HOME/.deno/bin/deno" /usr/local/bin/deno 2>/dev/null || true
+    sudo ln -sf "$HOME/.deno/bin/deno" /usr/local/bin/deno 2>/dev/null || true
     ok "Deno installed"
   fi
 
@@ -77,15 +135,36 @@ if [ "$OS" = "linux" ]; then
     ok "nsjail already installed"
   else
     log "Installing nsjail..."
-    sudo apt-get install -y -qq nsjail 2>/dev/null || (
-      log "  Building nsjail from source..."
-      git clone --depth 1 https://github.com/google/nsjail /tmp/nsjail
-      cd /tmp/nsjail && make -j$(nproc)
-      sudo cp nsjail /usr/local/bin/
-      rm -rf /tmp/nsjail
-    )
+    if [ "$PKG_MGR" = "apt" ]; then
+      $PKG_INSTALL nsjail 2>/dev/null || build_nsjail
+    else
+      build_nsjail
+    fi
     ok "nsjail installed"
   fi
+
+  # Fix nsjail config for Amazon Linux (disable user namespace cloning)
+  log "Patching nsjail config for platform compatibility..."
+  if grep -q "disable_clone_newuser" "$ROOT_DIR/backend/services/nsjail_executor.py" 2>/dev/null; then
+    ok "nsjail patch already applied"
+  else
+    sed -i 's/"--disable_clone_newcgroup",/"--disable_clone_newuser",\n            "--disable_clone_newcgroup",/' "$ROOT_DIR/backend/services/nsjail_executor.py"
+    ok "nsjail patched with --disable_clone_newuser"
+  fi
+
+  # Fix SSE stream CancelledError handling (Python 3.11+)
+  if grep -q "except BaseException" "$ROOT_DIR/backend/main.py" 2>/dev/null; then
+    ok "SSE fix already applied"
+  else
+    sed -i 's/except Exception:/except BaseException:/' "$ROOT_DIR/backend/main.py"
+    ok "SSE CancelledError fix applied"
+  fi
+
+  # Install formatters
+  log "Installing code formatters..."
+  pip3 install black sqlparse 2>/dev/null || true
+  npm install -g prettier 2>/dev/null || true
+  ok "Formatters installed"
 
   # Backend venv
   log "Setting up backend..."
@@ -211,10 +290,6 @@ elif [ "$OS" = "macos" ]; then
   echo "  Logs:"
   echo "    Backend:  docker logs -f nullrun-backend"
   echo "    Frontend: tail -f /tmp/nullrun-frontend.log"
-  echo ""
-  echo "  To stop:"
-  echo "    docker stop nullrun-backend"
-  echo "    kill $FRONTEND_PID"
   echo ""
   echo "  To stop: docker stop nullrun-backend && kill $FRONTEND_PID"
 
