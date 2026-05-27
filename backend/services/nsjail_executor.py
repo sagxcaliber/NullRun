@@ -60,8 +60,8 @@ class NsJailExecutor:
             "--rlimit_as", "max",
             "--disable_clone_newuser",
             "--disable_clone_newcgroup",
+            "--seccomp_log",
             "--proc_path", "/proc",
-            "--really_quiet",
             "--",
             "/bin/sh", "-c", shell_cmd,
         ]
