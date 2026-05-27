@@ -22,22 +22,26 @@ class NsJailExecutor:
 
         file_manager = FileManager()
         temp_dir = file_manager.create_temp_file(code, lang_config["filename"])
+        print(f"[DEBUG] execute: lang={language}, temp_dir={temp_dir}, file={lang_config['filename']}")
 
         timeout = lang_config.get("timeout", self.timeout)
         memory = lang_config.get("memory", self.memory)
 
         try:
             result = await self._run_sandbox(temp_dir, lang_config, stdin, timeout, memory)
+            print(f"[DEBUG] execute result: {result}")
             return result
         except asyncio.TimeoutError:
+            print(f"[DEBUG] execute timeout after {timeout}s")
             return {"output": "", "error": f"Execution timed out after {timeout} seconds", "status": "timeout"}
         except Exception as e:
+            print(f"[DEBUG] execute exception: {e}")
             return {"output": "", "error": str(e), "status": "error"}
         finally:
             file_manager.cleanup()
 
     def _build_nsjail_cmd(self, temp_dir: str, shell_cmd: str, timeout: int, memory: str, nsjail_timeout: int | None = None) -> list:
-        return [
+        cmd = [
             "nsjail",
             "--chroot", "/",
             "--bindmount", f"{temp_dir}:/app:rw",
@@ -61,6 +65,8 @@ class NsJailExecutor:
             "--",
             "/bin/sh", "-c", shell_cmd,
         ]
+        print(f"[DEBUG] nsjail cmd: {' '.join(cmd[:8])} ... /bin/sh -c {shell_cmd}")
+        return cmd
 
     async def execute_stream(self, code: str, language: str = "python", stdin: str = ""):
         lang_config = LANGUAGES.get(language)
@@ -191,11 +197,18 @@ class NsJailExecutor:
                 timeout=timeout + 2,
             )
         except asyncio.TimeoutError:
+            print(f"[DEBUG] _run_sandbox timeout after {timeout+2}s")
             proc.kill()
             raise
 
         stdout_str = stdout.decode().strip() if stdout else ""
         stderr_str = stderr.decode().strip() if stderr else ""
+        rc = proc.returncode
+        print(f"[DEBUG] _run_sandbox rc={rc} stdout_len={len(stdout_str)} stderr_len={len(stderr_str)}")
+        if stdout_str:
+            print(f"[DEBUG] stdout: {stdout_str[:200]}")
+        if stderr_str:
+            print(f"[DEBUG] stderr: {stderr_str[:200]}")
 
         if stderr_str:
             if stdout_str:
