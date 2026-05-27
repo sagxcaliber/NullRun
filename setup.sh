@@ -128,8 +128,7 @@ if [ "$OS" = "linux" ]; then
   echo "    Backend:  tail -f /tmp/nullrun-backend.log"
   echo "    Frontend: tail -f /tmp/nullrun-frontend.log"
   echo ""
-  echo "  Press Ctrl+C to stop all services"
-  wait
+  echo "  To stop: kill $BACKEND_PID $FRONTEND_PID"
 
 # ── macOS: backend in Docker, frontend native ──────────────
 elif [ "$OS" = "macos" ]; then
@@ -217,7 +216,6 @@ elif [ "$OS" = "macos" ]; then
   echo "    docker stop nullrun-backend"
   echo "    kill $FRONTEND_PID"
   echo ""
-  echo "  Press Ctrl+C to stop all services"
+  echo "  To stop: docker stop nullrun-backend && kill $FRONTEND_PID"
 
-  wait
 fi
