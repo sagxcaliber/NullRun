@@ -41,16 +41,11 @@ class NsJailExecutor:
             file_manager.cleanup()
 
     def _build_nsjail_cmd(self, temp_dir: str, shell_cmd: str, timeout: int, memory: str, nsjail_timeout: int | None = None) -> list:
+        # Strip /app/ prefix since --cwd points to the temp dir
+        shell_cmd = shell_cmd.replace("/app/", "")
         cmd = [
             "sudo", "nsjail",
-            "--chroot", "/",
-            "--bindmount", f"{temp_dir}:/app:rw",
-            "--bindmount_ro", "/usr:/usr",
-            "--bindmount_ro", "/lib:/lib",
-            "--bindmount_ro", "/lib64:/lib64",
-            "--bindmount_ro", "/etc:/etc",
-            "--bindmount_ro", "/proc:/proc",
-            "-m", "none:/tmp:tmpfs:size=268435456",
+            "--cwd", temp_dir,
             "--env", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "--env", "GOCACHE=/tmp/gocache",
             "--env", "HOME=/tmp",
@@ -65,12 +60,11 @@ class NsJailExecutor:
             "--disable_clone_newipc",
             "--disable_clone_newuts",
             "--disable_clone_newnet",
-            "--proc_path", "/proc",
             "--really_quiet",
             "--",
             "/bin/sh", "-c", shell_cmd,
         ]
-        print(f"[DEBUG] nsjail cmd: {' '.join(cmd[:8])} ... /bin/sh -c {shell_cmd}")
+        print(f"[DEBUG] nsjail cmd: sudo nsjail --cwd {temp_dir} ... /bin/sh -c {shell_cmd}")
         return cmd
 
     async def execute_stream(self, code: str, language: str = "python", stdin: str = ""):
