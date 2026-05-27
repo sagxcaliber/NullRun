@@ -71,6 +71,15 @@ fi
 
 ok "Detected $OS ($DISTRO, $(uname -m), pkg: $PKG_MGR)"
 
+# ── Kill existing services ──────────────────────────────────
+log "Stopping existing services..."
+kill $(lsof -t -i:"$BACKEND_PORT" 2>/dev/null) 2>/dev/null || true
+kill $(lsof -t -i:"$FRONTEND_PORT" 2>/dev/null) 2>/dev/null || true
+if command -v docker &>/dev/null; then
+  docker rm -f nullrun-backend 2>/dev/null || true
+fi
+ok "Stopped"
+
 # ── Linux: native setup with nsjail ────────────────────────
 if [ "$OS" = "linux" ]; then
 
