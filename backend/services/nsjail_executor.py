@@ -42,7 +42,7 @@ class NsJailExecutor:
 
     def _build_nsjail_cmd(self, temp_dir: str, shell_cmd: str, timeout: int, memory: str, nsjail_timeout: int | None = None) -> list:
         cmd = [
-            "nsjail",
+            "sudo", "nsjail",
             "--chroot", "/",
             "--bindmount", f"{temp_dir}:/app:rw",
             "--bindmount_ro", "/usr:/usr",
@@ -66,6 +66,7 @@ class NsJailExecutor:
             "--disable_clone_newuts",
             "--disable_clone_newnet",
             "--proc_path", "/proc",
+            "--really_quiet",
             "--",
             "/bin/sh", "-c", shell_cmd,
         ]
