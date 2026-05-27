@@ -19,7 +19,7 @@ cleanup() {
   fi
   ok "Stopped"
 }
-trap cleanup EXIT
+trap cleanup SIGINT SIGTERM
 
 echo -e "${CYAN}"
 echo "  ╔══════════════════════════════════╗"

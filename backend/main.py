@@ -121,7 +121,7 @@ async def stream_session(session_id: str):
             stderr_task.cancel()
             try:
                 await stderr_task
-            except Exception:
+            except BaseException:
                 pass
             await session_manager.remove(session_id)
 
