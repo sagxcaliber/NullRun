@@ -1,4 +1,15 @@
-FROM ubuntu:22.04
+FROM node:20-alpine AS frontend-builder
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
+
+FROM ubuntu:22.04 AS backend-builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -28,7 +39,6 @@ RUN pip3 install black sqlparse && \
     npm install -g prettier
 
 WORKDIR /app
-
 COPY backend/ /app/backend/
 
 RUN rm -rf /app/backend/.venv && \
@@ -36,6 +46,19 @@ RUN rm -rf /app/backend/.venv && \
     /app/venv/bin/pip install -q -r /app/backend/requirements.txt && \
     ln -sf /app/venv /app/backend/.venv
 
-EXPOSE 8000
+FROM backend-builder
 
-CMD ["/app/backend/.venv/bin/uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "/app/backend"]
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
+COPY --from=frontend-builder /app/.next/standalone/ /app/frontend/
+COPY --from=frontend-builder /app/.next/static/ /app/frontend/.next/static/
+COPY --from=frontend-builder /app/public/ /app/frontend/public/
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 3000 8000
+
+WORKDIR /app
+CMD ["/entrypoint.sh"]

@@ -1,5 +1,6 @@
 import asyncio
 import os
+import shutil
 import tempfile
 
 from config.languages import LANGUAGES
@@ -41,10 +42,15 @@ class NsJailExecutor:
             file_manager.cleanup()
 
     def _build_nsjail_cmd(self, temp_dir: str, shell_cmd: str, timeout: int, memory: str, nsjail_timeout: int | None = None) -> list:
+        # Use sudo if not running as root (needed on Amazon Linux)
+        if os.geteuid() != 0 and shutil.which("sudo"):
+            prefix = ["sudo"]
+        else:
+            prefix = []
         # Strip /app/ prefix since --cwd points to the temp dir
         shell_cmd = shell_cmd.replace("/app/", "")
         cmd = [
-            "sudo", "nsjail",
+            *prefix, "nsjail",
             "--cwd", temp_dir,
             "--env", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
             "--env", "GOCACHE=/tmp/gocache",
@@ -64,7 +70,7 @@ class NsJailExecutor:
             "--",
             "/bin/sh", "-c", shell_cmd,
         ]
-        print(f"[DEBUG] nsjail cmd: sudo nsjail --cwd {temp_dir} ... /bin/sh -c {shell_cmd}")
+        print(f"[DEBUG] nsjail cmd: {' '.join(prefix)} nsjail --cwd {temp_dir} ... /bin/sh -c {shell_cmd}")
         return cmd
 
     async def execute_stream(self, code: str, language: str = "python", stdin: str = ""):
