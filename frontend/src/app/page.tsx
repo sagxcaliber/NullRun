@@ -2,6 +2,11 @@
 
 import { useState, useCallback, useEffect, useRef } from "react"
 import { Play, Square, Maximize, Minimize, Download, Trash2, Copy, Wand } from "lucide-react"
+import {
+  SiPython, SiJavascript, SiTypescript,
+  SiCplusplus, SiC, SiRust, SiOpenjdk,
+  SiGo, SiRuby, SiPhp, SiMysql,
+} from "react-icons/si"
 import Navbar from "@/components/Navbar"
 import Sidebar from "@/components/Sidebar"
 import CodeEditor, { DEFAULT_CODES } from "@/components/CodeEditor"
@@ -225,11 +230,11 @@ export default function Home() {
     <div className="h-screen flex flex-col bg-[#ffffff] dark:bg-[#0d1117]">
       <Navbar />
 
-      <div className="flex items-center px-4 py-1.5 bg-[#f6f8fa] dark:bg-[#0d1117] border-b border-[#d0d7de] dark:border-[#30363d]">
-        <div className="flex-1 flex items-center justify-center gap-2">
+      <div className="flex items-center px-3 md:px-4 py-1.5 bg-[#f6f8fa] dark:bg-[#0d1117] border-b border-[#d0d7de] dark:border-[#30363d]">
+        <div className="flex-1 flex items-center justify-center gap-1 md:gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={handleCopy}
-            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all"
+            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all shrink-0"
             title="Copy code"
           >
             <Copy size={15} />
@@ -237,7 +242,7 @@ export default function Home() {
           {!isBeautifyMode && !isCompareMode && (
             <button
               onClick={handleFormat}
-              className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all"
+              className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all shrink-0"
               title="Format code"
             >
               <Wand size={15} />
@@ -245,21 +250,21 @@ export default function Home() {
           )}
           <button
             onClick={handleDownload}
-            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all"
+            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all shrink-0"
             title="Download code"
           >
             <Download size={15} />
           </button>
           <button
             onClick={handleClear}
-            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all"
+            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all shrink-0"
             title="Clear editor"
           >
             <Trash2 size={15} />
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all"
+            className="hidden sm:inline-flex p-1.5 rounded text-[#656d76] dark:text-gray-500 hover:text-[#1f2328] dark:hover:text-gray-300 hover:bg-[#e8eaed] dark:hover:bg-[#21262d] transition-all shrink-0"
             title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
           >
             {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
@@ -323,29 +328,33 @@ export default function Home() {
               Run
             </button>
           )}
-          {!isBeautifyMode && !isCompareMode && <span className="text-[10px] text-[#8b949e] dark:text-[#6e7681]">Ctrl+Enter</span>}
+          {!isBeautifyMode && !isCompareMode && <span className="hidden sm:inline text-[10px] text-[#8b949e] dark:text-[#6e7681]">Ctrl+Enter</span>}
         </div>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-2 md:gap-3 flex-shrink-0 ml-2">
           <div className={`w-2 h-2 rounded-full ${statusColors[status] || "bg-gray-500"} transition-all`} />
-          <span className="text-xs text-gray-500 dark:text-gray-400 capitalize">{status === "running" ? "running..." : status}</span>
+          <span className="hidden sm:inline text-xs text-gray-500 dark:text-gray-400 capitalize">{status === "running" ? "running..." : status}</span>
           <span className="text-[11px] px-2 py-0.5 rounded bg-[#e8eaed] dark:bg-[#21262d] text-[#656d76] dark:text-gray-400 font-medium">{language}</span>
         </div>
       </div>
 
-      <main className="flex-1 flex overflow-hidden">
-        {!fullscreen && <Sidebar selected={language} mode={mode} onSelect={handleLangChange} />}
+      <main className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        {!fullscreen && (
+          <div className="hidden md:block">
+            <Sidebar selected={language} mode={mode} onSelect={handleLangChange} />
+          </div>
+        )}
         {isCompareMode && showDiff ? (
           <div className="flex-1 min-w-0">
             <DiffView original={code} modified={codeB} language={language} dark={true} onBack={() => setShowDiff(false)} />
           </div>
         ) : isBeautifyMode ? (
-          <>
-            <div className="flex-1 min-w-0">
+          <div className="flex-1 flex flex-col md:flex-row min-h-0">
+            <div className="flex-1 min-h-0">
               <CodeEditor value={code} onChange={setCode} language={language} dark={true} />
             </div>
             {(language === "json" || language === "sql") && (
-              <div className="w-[45%] min-w-[300px] max-w-[50%]">
+              <div className="hidden md:block w-[45%] min-w-[300px] max-w-[50%] border-l border-[#d0d7de] dark:border-[#30363d]">
                 {language === "json" ? (
                   <JsonTreeView code={code} dark={true} error={error} />
                 ) : error ? (
@@ -360,25 +369,25 @@ export default function Home() {
                 ) : null}
               </div>
             )}
-          </>
+          </div>
         ) : isCompareMode ? (
-          <>
-            <div className="flex-1 min-w-0 border-r border-[#d0d7de] dark:border-[#30363d]">
+          <div className="flex-1 flex flex-col md:flex-row min-h-0">
+            <div className="flex-1 min-h-0 border-b md:border-b-0 md:border-r border-[#d0d7de] dark:border-[#30363d]">
               <CodeEditor value={code} onChange={setCode} language={language} dark={true} />
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-h-0">
               <CodeEditor value={codeB} onChange={setCodeB} language={language} dark={true} />
             </div>
-          </>
+          </div>
         ) : (
-          <>
-            <div className="flex-1 min-w-0">
+          <div className="flex-1 flex flex-col md:flex-row min-h-0">
+            <div className="flex-1 min-h-0">
               <CodeEditor value={code} onChange={setCode} language={language} dark={true} />
             </div>
-            <div className="w-[45%] min-w-[300px] max-w-[50%]">
+            <div className="h-48 md:h-auto md:w-[45%] md:min-w-[300px] md:max-w-[50%] shrink-0 border-t md:border-t-0 md:border-l border-[#d0d7de] dark:border-[#30363d]">
               <Terminal output={output} error={error} status={status} language={language} onStdin={handleStdin} onCopyOutput={handleCopyOutput} isRunning={isRunning} />
             </div>
-          </>
+          </div>
         )}
         {!fullscreen && (
           <div className="hidden md:flex w-[160px] flex-shrink-0 items-center justify-center border-l border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#0d1117]/50">
@@ -392,13 +401,47 @@ export default function Home() {
       </main>
 
       {!fullscreen && (
-        <div className="hidden md:flex h-[90px] items-center justify-center border-t border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#0d1117]/50">
-          <ins className="adsbygoogle"
-            style={{ display: "inline-block", width: "728px", height: "90px" }}
-            data-ad-client="ca-pub-1031234454217717"
-            data-ad-slot="0987654321"
-            data-ad-format="horizontal" />
-        </div>
+        <>
+          <div className="hidden md:flex h-[90px] items-center justify-center border-t border-[#d0d7de] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#0d1117]/50">
+            <ins className="adsbygoogle"
+              style={{ display: "inline-block", width: "728px", height: "90px" }}
+              data-ad-client="ca-pub-1031234454217717"
+              data-ad-slot="0987654321"
+              data-ad-format="horizontal" />
+          </div>
+          <div className="md:hidden flex items-center overflow-x-auto gap-2 px-3 py-2 bg-[#f6f8fa] dark:bg-[#0d1117] border-t border-[#d0d7de] dark:border-[#30363d] no-scrollbar">
+            {[
+              { id: "python", icon: SiPython },
+              { id: "javascript", icon: SiJavascript },
+              { id: "typescript", icon: SiTypescript },
+              { id: "cpp", icon: SiCplusplus },
+              { id: "c", icon: SiC },
+              { id: "rust", icon: SiRust },
+              { id: "java", icon: SiOpenjdk },
+              { id: "go", icon: SiGo },
+              { id: "ruby", icon: SiRuby },
+              { id: "php", icon: SiPhp },
+              { id: "json", icon: null },
+              { id: "sql", icon: SiMysql },
+            ].map((lang) => {
+              const Icon = lang.icon
+              const isSelected = language === lang.id
+              return (
+                <button
+                  key={lang.id}
+                  onClick={() => handleLangChange(lang.id)}
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-all border ${
+                    isSelected
+                      ? "bg-[#1f6feb]/20 text-white border-[#1f6feb]/40"
+                      : "text-[#656d76] dark:text-gray-500 border-transparent hover:text-white hover:bg-[#21262d] hover:border-[#30363d]"
+                  }`}
+                >
+                  {Icon ? <Icon size={18} /> : <span className="text-[9px] font-bold tracking-tight">{'{ }'}</span>}
+                </button>
+              )
+            })}
+          </div>
+        </>
       )}
 
     </div>

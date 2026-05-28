@@ -29,3 +29,8 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #484f58; }
 html:not(.dark) ::-webkit-scrollbar-track { background: #f6f8fa; }
 html:not(.dark) ::-webkit-scrollbar-thumb { background: #d0d7de; border-radius: 4px; }
 html:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #b0b7c0; }
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
