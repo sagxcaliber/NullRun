@@ -9,8 +9,8 @@ class ProcessSession:
         self.proc = proc
         self.temp_dir = temp_dir
         self.lang_config = lang_config
-        self.idle_timeout = 10
-        self.max_duration = 60
+        self.idle_timeout = max(30, timeout)
+        self.max_duration = timeout + 30
         self.created_at = time.monotonic()
         self.last_activity = self.created_at
         self._stdin_open = True

@@ -30,6 +30,7 @@ LANGUAGES = {
         "run_cmd": "/app/main",
         "monaco": "cpp",
         "filename": "main.cpp",
+        "timeout": 30,
     },
     "c": {
         "name": "C",
@@ -38,6 +39,7 @@ LANGUAGES = {
         "run_cmd": "/app/main",
         "monaco": "c",
         "filename": "main.c",
+        "timeout": 30,
     },
     "rust": {
         "name": "Rust",
@@ -46,14 +48,16 @@ LANGUAGES = {
         "run_cmd": "/app/main",
         "monaco": "rust",
         "filename": "main.rs",
+        "timeout": 60,
     },
     "java": {
         "name": "Java",
         "extension": ".java",
         "compile_cmd": "javac /app/Main.java",
-        "run_cmd": "java -cp /app Main",
+        "run_cmd": "java -cp . Main",
         "monaco": "java",
         "filename": "Main.java",
+        "timeout": 30,
     },
     "go": {
         "name": "Go",
